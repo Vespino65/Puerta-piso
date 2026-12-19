@@ -49,13 +49,13 @@ html
 </div>
 
 <script>
-    // ==========================================
+// ==========================================
     // CONFIGURACIÓN (Rellena con tus datos reales)
     // ==========================================
-    const CODIGO_CORRECTO = "1234"; // Cambia esto por tu PIN de acceso
-    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"
-    const DEVICE_ID = "dcda0ce3848c"; // ID de tu relé Shelly
-    const AUTH_KEY = "MmI5NGMydWlk4A18B89ED9D22F5D4C4DB30DC0B6E68901A2267D3BB566B987DBC22936BA4166A55CD1557F3A1783"
+    const CODIGO_CORRECTO = "1234"; // Tu PIN de acceso
+    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"; // Pon la URL exacta que sale en tu app de Shelly
+    const DEVICE_ID = "dcda0ce3848c"; 
+    const AUTH_KEY = "MmI5NGMydWlk4A18B89ED9D22F5D4C4DB30DC0B6E68901A2267D3BB566B987DBC22936BA4166A55CD1557F3A1783";
 
     const inputField = document.getElementById('code');
     const statusField = document.getElementById('status');
@@ -80,33 +80,27 @@ html
             statusField.style.color = "#2563eb";
             statusField.innerText = "Código correcto. Abriendo...";
 
-            // Petición a la nueva API v2 de Shelly Cloud
             const url = `${SHELLY_SERVER}/v2/devices/api/set/switch?auth_key=${AUTH_KEY}`;
 
             fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain' },
                 body: JSON.stringify({
                     id: DEVICE_ID,
                     channel: 0,
                     on: true
                 })
             })
-            .then(async response => {
-                const data = await response.json();
-                if (response.ok && !data.errors) {
-                    statusField.style.color = "#16a34a";
-                    statusField.innerText = "¡Puerta abierta con éxito!";
-                } else {
-                    statusField.style.color = "#dc2626";
-                    const errorMsg = data.errors ? JSON.stringify(data.errors) : "Revisa el servidor o la Auth Key";
-                    statusField.innerText = "Error Shelly: " + errorMsg;
-                }
+            .then(() => {
+                // Con mode: 'no-cors' el navegador envía la orden sin bloquearla
+                statusField.style.color = "#16a34a";
+                statusField.innerText = "¡Orden enviada! Abriendo puerta...";
                 setTimeout(clearCode, 4000);
             })
             .catch(error => {
                 statusField.style.color = "#dc2626";
-                statusField.innerText = "Error de conexión con el servidor.";
+                statusField.innerText = "Error de red: " + error.message;
                 setTimeout(clearCode, 4000);
             });
 
