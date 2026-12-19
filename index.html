@@ -1,4 +1,3 @@
-html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -49,13 +48,8 @@ html
 </div>
 
 <script>
-    // ==========================================
-    // CONFIGURACIÓN (Rellena con tus datos reales)
-    // ==========================================
-    const CODIGO_CORRECTO = "1234"; // Cambia esto por tu PIN de acceso
-    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"; 
-    const DEVICE_ID = "dcda0ce3848c"; 
-    const AUTH_KEY = "MmI5NGMydWlk4A18B89ED9D22F5D4C4DB30DC0B6E68901A2267D3BB566B987DBC22936BA4166A55CD1557F3A1783";
+    // 👇 PEGA AQUÍ EL ENLACE DE TU WORKER DE CLOUDFLARE 👇
+    const WORKER_URL = "https://portal2.vespino65.workers.dev/";
 
     const inputField = document.getElementById('code');
     const statusField = document.getElementById('status');
@@ -76,44 +70,32 @@ html
     }
 
     function submitCode() {
-        if (inputField.value === CODIGO_CORRECTO) {
-            statusField.style.color = "#2563eb";
-            statusField.innerText = "Código correcto. Abriendo...";
+        if (!inputField.value) return;
 
-            const url = `${SHELLY_SERVER}/v2/devices/api/set/switch?auth_key=${AUTH_KEY}`;
+        statusField.style.color = "#2563eb";
+        statusField.innerText = "Comprobando código...";
 
-            fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    id: DEVICE_ID,
-                    channel: 0,
-                    on: true
-                })
-            })
-            .then(async response => {
-                const data = await response.json();
-                if (response.ok && !data.errors) {
-                    statusField.style.color = "#16a34a";
-                    statusField.innerText = "¡Puerta abierta con éxito!";
-                } else {
-                    statusField.style.color = "#dc2626";
-                    const errorMsg = data.errors ? JSON.stringify(data.errors) : "Revisa la Auth Key";
-                    statusField.innerText = "Error Shelly: " + errorMsg;
-                }
-                setTimeout(clearCode, 4000);
-            })
-            .catch(error => {
+        fetch(WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: inputField.value })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                statusField.style.color = "#16a34a";
+                statusField.innerText = "¡Puerta abierta con éxito!";
+            } else {
                 statusField.style.color = "#dc2626";
-                statusField.innerText = "Bloqueo CORS del navegador o error de red.";
-                setTimeout(clearCode, 4000);
-            });
-
-        } else {
+                statusField.innerText = data.error || "Código incorrecto.";
+            }
+            setTimeout(clearCode, 3000);
+        })
+        .catch(() => {
             statusField.style.color = "#dc2626";
-            statusField.innerText = "Código incorrecto.";
-            setTimeout(clearCode, 2000);
-        }
+            statusField.innerText = "Error de conexión con el servidor.";
+            setTimeout(clearCode, 3000);
+        });
     }
 </script>
 </body>
