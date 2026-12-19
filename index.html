@@ -49,11 +49,11 @@ html
 </div>
 
 <script>
-// ==========================================
+    // ==========================================
     // CONFIGURACIÓN (Rellena con tus datos reales)
     // ==========================================
-    const CODIGO_CORRECTO = "1234"; // Tu PIN de acceso
-    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"; // Pon la URL exacta que sale en tu app de Shelly
+    const CODIGO_CORRECTO = "1234"; // Cambia esto por tu PIN de acceso
+    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"; 
     const DEVICE_ID = "dcda0ce3848c"; 
     const AUTH_KEY = "MmI5NGMydWlk4A18B89ED9D22F5D4C4DB30DC0B6E68901A2267D3BB566B987DBC22936BA4166A55CD1557F3A1783";
 
@@ -84,23 +84,28 @@ html
 
             fetch(url, {
                 method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain' },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     id: DEVICE_ID,
                     channel: 0,
                     on: true
                 })
             })
-            .then(() => {
-                // Con mode: 'no-cors' el navegador envía la orden sin bloquearla
-                statusField.style.color = "#16a34a";
-                statusField.innerText = "¡Orden enviada! Abriendo puerta...";
+            .then(async response => {
+                const data = await response.json();
+                if (response.ok && !data.errors) {
+                    statusField.style.color = "#16a34a";
+                    statusField.innerText = "¡Puerta abierta con éxito!";
+                } else {
+                    statusField.style.color = "#dc2626";
+                    const errorMsg = data.errors ? JSON.stringify(data.errors) : "Revisa la Auth Key";
+                    statusField.innerText = "Error Shelly: " + errorMsg;
+                }
                 setTimeout(clearCode, 4000);
             })
             .catch(error => {
                 statusField.style.color = "#dc2626";
-                statusField.innerText = "Error de red: " + error.message;
+                statusField.innerText = "Bloqueo CORS del navegador o error de red.";
                 setTimeout(clearCode, 4000);
             });
 
