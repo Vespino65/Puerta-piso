@@ -1,3 +1,4 @@
+html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,13 +8,17 @@
     <style>
         body { font-family: Arial, sans-serif; text-align: center; background-color: #f4f4f9; padding: 20px; }
         .container { max-width: 300px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        input { width: 80%; padding: 10px; font-size: 24px; text-align: center; margin-bottom: 20px; border-radius: 5px; border: 1px solid #ccc; letter-spacing: 5px; }
+        input { width: 85%; padding: 10px; font-size: 24px; text-align: center; margin-bottom: 20px; border-radius: 5px; border: 1px solid #ccc; letter-spacing: 5px; box-sizing: border-box; }
         .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        button { padding: 20px; font-size: 18px; border: none; background: #e0e0e0; border-radius: 5px; cursor: pointer; }
+        button { padding: 20px; font-size: 18px; border: none; background: #e0e0e0; border-radius: 5px; cursor: pointer; touch-action: manipulation; }
         button:active { background: #cbd5e1; }
-        .btn-enter { background: #22c55e; color: white; grid-column: span 3; }
+        .btn-clear { background: #ef4444; color: white; }
+        .btn-clear:active { background: #dc2626; }
+        .btn-back { background: #f59e0b; color: white; }
+        .btn-back:active { background: #d97706; }
+        .btn-enter { background: #22c55e; color: white; grid-column: span 3; font-weight: bold; }
         .btn-enter:active { background: #16a34a; }
-        #status { margin-top: 15px; font-weight: bold; }
+        #status { margin-top: 15px; font-weight: bold; min-height: 24px; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -22,27 +27,49 @@
     <h2>Introduce el Código</h2>
     <input type="password" id="code" readonly placeholder="••••">
     <div class="grid">
-        <button onclick="press(1)">1</button><button onclick="press(2)">2</button><button onclick="press(3)">3</button>
-        <button onclick="press(4)">4</button><button onclick="press(5)">5</button><button onclick="press(6)">6</button>
-        <button onclick="press(7)">7</button><button onclick="press(8)">8</button><button onclick="press(9)">9</button>
-        <button onclick="clearCode()">C</button><button onclick="press(0)">0</button><button class="btn-enter" onclick="submitCode()">ABRIR PUERTA</button>
+        <button onclick="press(1)">1</button>
+        <button onclick="press(2)">2</button>
+        <button onclick="press(3)">3</button>
+        
+        <button onclick="press(4)">4</button>
+        <button onclick="press(5)">5</button>
+        <button onclick="press(6)">6</button>
+        
+        <button onclick="press(7)">7</button>
+        <button onclick="press(8)">8</button>
+        <button onclick="press(9)">9</button>
+        
+        <button class="btn-clear" onclick="clearCode()">C</button>
+        <button onclick="press(0)">0</button>
+        <button class="btn-back" onclick="backspace()">⌫</button>
+        
+        <button class="btn-enter" onclick="submitCode()">ABRIR PUERTA</button>
     </div>
     <div id="status"></div>
 </div>
 
 <script>
-    // CONFIGURACIÓN (Rellena con tus datos)
-    const CODIGO_CORRECTO = "1234"; // Define aquí tu pin de acceso
-    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"; // Reemplaza XX por tu servidor
-    const DEVICE_ID = "dcda0ce3848c"; 
-    const AUTH_KEY = "MmI5NGMydWlk4A18B89ED9D22F5D4C4DB30DC0B6E68901A2267D2A582FA256266E4E85E2BC5011BA1201ED57F1BF";
+    // ==========================================
+    // CONFIGURACIÓN (Rellena con tus datos reales)
+    // ==========================================
+    const CODIGO_CORRECTO = "1234"; // Cambia esto por tu PIN de acceso
+    const SHELLY_SERVER = "https://shelly-149-eu.shelly.cloud"
+    const DEVICE_ID = "dcda0ce3848c"; // ID de tu relé Shelly
+    const AUTH_KEY = "MmI5NGMydWlk4A18B89ED9D22F5D4C4DB30DC0B6E68901A2267D3BB566B987DBC22936BA4166A55CD1557F3A1783"
 
-    let inputField = document.getElementById('code');
-    let statusField = document.getElementById('status');
+    const inputField = document.getElementById('code');
+    const statusField = document.getElementById('status');
 
     function press(num) {
-        if(inputField.value.length < 6) inputField.value += num;
+        if (inputField.value.length < 6) {
+            inputField.value += num;
+        }
     }
+
+    function backspace() {
+        inputField.value = inputField.value.slice(0, -1);
+    }
+
     function clearCode() {
         inputField.value = "";
         statusField.innerText = "";
@@ -50,41 +77,41 @@
 
     function submitCode() {
         if (inputField.value === CODIGO_CORRECTO) {
-            statusField.style.color = "blue";
+            statusField.style.color = "#2563eb";
             statusField.innerText = "Código correcto. Abriendo...";
-            
-            // Petición HTTP POST a la API Cloud de Shelly
-            const url = `${SHELLY_SERVER}/device/relay/control`;
-            const formData = new URLSearchParams();
-            formData.append('channel', '0');
-            formData.append('turn', 'on');
-            formData.append('auth_key', AUTH_KEY);
-            formData.append('id', DEVICE_ID);
+
+            // Petición a la nueva API v2 de Shelly Cloud
+            const url = `${SHELLY_SERVER}/v2/devices/api/set/switch?auth_key=${AUTH_KEY}`;
 
             fetch(url, {
                 method: 'POST',
-                body: formData,
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: DEVICE_ID,
+                    channel: 0,
+                    on: true
+                })
             })
-            .then(response => response.json())
-            .then(data => {
-                if(data.isok) {
-                    statusField.style.color = "green";
+            .then(async response => {
+                const data = await response.json();
+                if (response.ok && !data.errors) {
+                    statusField.style.color = "#16a34a";
                     statusField.innerText = "¡Puerta abierta con éxito!";
                 } else {
-                    statusField.style.color = "red";
-                    statusField.innerText = "Error en la comunicación con Shelly.";
+                    statusField.style.color = "#dc2626";
+                    const errorMsg = data.errors ? JSON.stringify(data.errors) : "Revisa el servidor o la Auth Key";
+                    statusField.innerText = "Error Shelly: " + errorMsg;
                 }
                 setTimeout(clearCode, 4000);
             })
             .catch(error => {
-                statusField.style.color = "red";
-                statusField.innerText = "Error de red.";
+                statusField.style.color = "#dc2626";
+                statusField.innerText = "Error de conexión con el servidor.";
                 setTimeout(clearCode, 4000);
             });
 
         } else {
-            statusField.style.color = "red";
+            statusField.style.color = "#dc2626";
             statusField.innerText = "Código incorrecto.";
             setTimeout(clearCode, 2000);
         }
